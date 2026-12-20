@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Зимнее расписание</title>
+<meta name="description" content="Расписание занятий на девять недель, с 30 ноября по 30 января: пары по дням, наряды, сессия и экзамены. Можно листать недели, смотреть ближайшие занятия и список по предметам. Похоже на учебный график вуза или онлайн-календарь занятий.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: шапка с переключателем видов, лента недель, сетка карточек дней; синие «чернильные» кружки отмечают то, что обведено в бумажной копии. */
+:root{
+  --sans:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+  --bg:#eceff3; --surface:#fbfcfd; --surface2:#f0f2f6; --ink:#151a22; --muted:#586272; --line:#d2d8e0;
+  --accent:#2433c9; --on-accent:#ffffff; --accent-soft:#e3e6fb;
+  --duty:#85500a; --duty-bg:#f7e9cd;
+  --session:#5d3a97; --session-bg:#ebe3f6;
+  --off:#256f49; --off-bg:#dcefe4;
+  --dotl:42%;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1319; --surface:#171c24; --surface2:#1d232d; --ink:#e8ecf2; --muted:#9aa5b4; --line:#2b323d;
+    --accent:#93a0ff; --on-accent:#0f1319; --accent-soft:#222a55;
+    --duty:#f0b45a; --duty-bg:#3a2c12;
+    --session:#c5a6f2; --session-bg:#2c2242;
+    --off:#7fd1a0; --off-bg:#15301f;
+    --dotl:62%; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1319; --surface:#171c24; --surface2:#1d232d; --ink:#e8ecf2; --muted:#9aa5b4; --line:#2b323d;
+  --accent:#93a0ff; --on-accent:#0f1319; --accent-soft:#222a55;
+  --duty:#f0b45a; --duty-bg:#3a2c12;
+  --session:#c5a6f2; --session-bg:#2c2242;
+  --off:#7fd1a0; --off-bg:#15301f;
+  --dotl:62%; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);padding-block:22px 48px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header .eyebrow{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{margin:10px 0 0;font-size:clamp(26px,5vw,36px);line-height:1.1;letter-spacing:-.015em;font-weight:700;text-wrap:balance}
+header p{margin:8px 0 0;color:var(--muted);max-width:60ch}
+
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:20px 0 16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:8px 16px;font-weight:500}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.sw{display:inline-flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer;user-select:none}
+.sw input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+
+.strip{position:relative;display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px;scroll-snap-type:x proximity}
+.wk{flex:0 0 auto;min-width:132px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:8px 12px;scroll-snap-align:center}
+.wk b{display:block;font-weight:600;font-variant-numeric:tabular-nums}
+.wk span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.wk[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.wk.now b::after{content:" ●";color:var(--accent);font-size:10px;vertical-align:2px}
+
+.next{margin:8px 0 22px;border:1px solid var(--accent);border-radius:6px;background:var(--surface);overflow:hidden}
+.next-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 14px;background:var(--accent);color:var(--on-accent)}
+.next-h b{font-size:17px;font-weight:700}
+.next-h span{font-size:14px;opacity:.9}
+
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px}
+.day{min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);overflow:hidden}
+.day.past{opacity:.72}
+.day-h{display:flex;align-items:baseline;gap:10px;padding:9px 12px;background:var(--surface2);border-bottom:1px solid var(--line)}
+.day-h .wd{font:600 13px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.day-h .dt{font-weight:600;font-variant-numeric:tabular-nums}
+.day-h .tag{margin-left:auto;font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:4px;background:var(--accent);color:var(--on-accent)}
+.day.today .day-h{background:var(--accent-soft);border-bottom-color:var(--accent)}
+.lessons{list-style:none;margin:0;padding:0}
+.lesson{display:grid;grid-template-columns:48px minmax(0,1fr);gap:11px;padding:11px 12px}
+.lesson+.lesson{border-top:1px solid var(--line)}
+.pair{width:46px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;font:600 15px/1 var(--mono);font-variant-numeric:tabular-nums}
+.pair small{font:500 9px/1 var(--sans);color:var(--muted);margin-top:3px;letter-spacing:.04em}
+.lbody{min-width:0}
+.subj{display:flex;align-items:flex-start;gap:8px;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.dot{flex:0 0 auto;width:10px;height:10px;margin-top:5px;border-radius:2px;background:hsl(var(--h) 58% var(--dotl))}
+.meta{margin-top:3px;color:var(--ink);font-size:14px}
+.meta .num{font-family:var(--mono);font-size:13px}
+.pill{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:3px 6px;border-radius:4px;border:1px solid var(--accent);color:var(--accent);margin-right:6px;vertical-align:1px}
+.place{margin-top:2px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+
+/* обведённое на фото */
+.marks .lesson.m{background:var(--accent-soft)}
+.marks .lesson.m .pair{border:2px solid var(--accent);color:var(--accent);border-radius:46% 54% 52% 48% / 54% 46% 55% 45%;transform:rotate(-4deg)}
+.marks .lesson.m .pair small{color:var(--accent)}
+
+.band{padding:16px 12px;font:600 13px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.band.duty{background:var(--duty-bg);color:var(--duty)}
+.band.session{background:var(--session-bg);color:var(--session)}
+.band.off{background:var(--off-bg);color:var(--off)}
+.band.after{padding:10px 12px;border-top:1px solid var(--line)}
+.none{padding:16px 12px;color:var(--muted)}
+
+/* предметы */
+.subjects{display:grid;gap:10px}
+details.sb{border:1px solid var(--line);border-radius:6px;background:var(--surface);min-width:0}
+details.sb summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none}
+details.sb summary::-webkit-details-marker{display:none}
+details.sb summary::after{content:"+";margin-left:auto;font:600 18px/1 var(--mono);color:var(--muted)}
+details.sb[open] summary::after{content:"–"}
+.sb .sn{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.sb .sc{color:var(--muted);font-size:13px;white-space:nowrap}
+.sb ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.sb li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 12px;padding:9px 14px}
+.sb li+li{border-top:1px solid var(--line)}
+.sb li .d{font-weight:600;font-variant-numeric:tabular-nums}
+.sb li .d small{display:block;font:500 12px/1.2 var(--mono);color:var(--muted);text-transform:uppercase}
+.sb li .i{min-width:0;font-size:14px}
+.sb li .i .place{display:block}
+.marks .sb li.m{background:var(--accent-soft)}
+
+.legend{margin-top:28px;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:13.5px}
+.legend summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.legend p{margin:8px 0 0;max-width:76ch}
+[hidden]{display:none!important}
+@media (max-width:420px){
+  .lesson{grid-template-columns:44px minmax(0,1fr);gap:9px}
+  .pair{width:42px;height:42px}
+  .sb li{grid-template-columns:80px minmax(0,1fr)}
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">30 нояб 2026 — 30 янв 2027</div>
+    <h1>Зимнее расписание</h1>
+    <p>Занятия, наряды и сессия по неделям. Пары идут в том порядке, как в таблице.</p>
+  </header>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Вид">
+      <button type="button" id="v-weeks" aria-pressed="true">Недели</button>
+      <button type="button" id="v-subj" aria-pressed="false">Предметы</button>
+    </div>
+    <label class="sw" for="marks-toggle"><input type="checkbox" id="marks-toggle" checked> Обведённое на фото</label>
+  </div>
+
+  <section id="weeks-view">
+    <div class="strip" id="strip" role="group" aria-label="Недели"></div>
+    <div class="next" id="next" hidden></div>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section id="subj-view" hidden>
+    <div class="subjects" id="subjects"></div>
+  </section>
+
+  <details class="legend">
+    <summary>Обозначения</summary>
+    <p>лек — лекция, пз — практическое занятие, гз — групповое занятие, сем — семинар, лр — лабораторная работа, кр — контрольная работа, зач — зачёт, экз — экзамен. «эсо» и «кур» оставлены как в исходной таблице. Номер вида 18/176 тоже взят из таблицы без изменений.</p>
+    <p>«каф.» — число после буквы «к» в ячейке. Аудитории 1421, 1508, 1517 и 1518 в таблице подписаны (84вг). Время пар в таблице не указано, поэтому показан только номер пары. Фамилии преподавателей приведены там, где они читались на снимке.</p>
+  </details>
+</div>
+
+<script>
+const MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const WD=['Пн','Вт','Ср','Чт','Пт','Сб'];
+const WDL=['понедельник','вторник','среда','четверг','пятница','суббота'];
+const SUBJ={
+  'ВМ':{n:'Высшая математика',h:220},
+  'ВыМ':{n:'Вычислительная математика',h:250},
+  'СИТ':{n:'СИТ',h:185},
+  'ССТ':{n:'ССТ',h:150},
+  'ФП':{n:'Физическая подготовка',h:30},
+  'ООС':{n:'ООС',h:305},
+  'ВТ':{n:'Военная топография',h:90},
+  'Ф':{n:'Физика',h:272},
+  'ПИП':{n:'ПИП',h:55},
+  'Соц':{n:'Социология',h:0},
+  'ИЯ':{n:'Иностранный язык',h:335},
+  'ОТ':{n:'Общая тактика',h:120}
+};
+const TYPE={'лек':'Лекция','пз':'Практическое занятие','гз':'Групповое занятие','сем':'Семинар','лр':'Лабораторная работа','кр':'Контрольная работа','зач':'Зачёт','экз':'Экзамен'};
+const EXAM=new Set(['экз','зач','кр']);
+
+/* [пара, предмет, вид, номер, часы, ауд., каф., преподаватель, обведено] */
+const L=a=>({p:a[0],s:a[1],t:a[2],n:a[3],h:a[4],r:a[5]||'',k:a[6],te:a[7]||'',m:!!a[8]});
+const RAW=[
+['2026-11-30',[
+  [[2,'ВМ','лек','18/176',2,'1518',3,'',1],[3,'ФП','пз','4/58',2,'',6,'Малов В.В.'],[4,'ООС','гз','1/11',2,'1508',41]],
+  [[1,'ССТ','лек','3/7',2,'1518',42],[2,'СИТ','лек','4/19',2,'1518',31],[3,'ВТ','пз','3/22',4,'1508',10,'Курило']],
+  [[1,'Соц','пз','8/16',2,'1508',50],[2,'ВМ','пз','18/177',2,'1508',3,'',1],[3,'ООС','сем','1/12',2,'1508',41]],
+  [[1,'СИТ','лек','4/20',2,'1518',31],[2,'ВыМ','лек','5/26',2,'1518',3,'',1],[3,'ИЯ','кр','3/55',2,'1508, 1517',7],[4,'СИТ','лек','4/21',2,'1421',31]],
+  [[1,'СИТ','пз','4/22',2,'2216',31,'Калюка В.И.'],[2,'ССТ','лр','2/6',4,'4405',42,'Баринов М.А.']],
+  [[1,'Ф','лек','22/106',2,'1518',9],[2,'Соц','пз','8/17',4,'1508',50]]
+]],
+['2026-12-07',[
+  [[1,'СИТ','сем','4/23',2,'1508',31],[2,'ВМ','лек','18/178',2,'1518',3],[3,'ФП','пз','9/59',2,'',6,'Малов В.В.']],
+  [[1,'СИТ','лек','4/24',2,'1518',31],[2,'ССТ','пз','2/10',4,'1508',22]],
+  [[1,'ВМ','пз','18/179',2,'1518',3],[2,'СИТ','гз','4/25',2,'1508',31],[3,'ССТ','гз','2/11',2,'1508',22]],
+  [[1,'ВыМ','лек','5/27',2,'1518',3],[2,'ВТ','лек','4/23',2,'1518',10],[3,'ИЯ','пз','3/56',2,'1518, 1508',7]],
+  [[1,'Ф','пз','22/107',2,'1508',9],[2,'ВМ','лек','18/180',2,'1518',3],[3,'ПИП','лек','5/12',2,'1518',50]],
+  [[1,'ОТ','пз','4/15',4,'1508',10],[3,'ОТ','гз','4/16',2,'1508',10]]
+]],
+['2026-12-14',[
+  [[1,'СИТ','пз','4/26',4,'1508',31],[3,'ВМ','пз','18/181',2,'1508',3]],
+  [[1,'ФП','эсо','11/65',4,'',6,'Малов В.В.',1],[3,'СИТ','лек','4/27',2,'1518',31]],
+  [[1,'Ф','пз','22/108',2,'1508',9],[2,'ВМ','лр','18/182',2,'1508',3],[3,'ПИП','пз','5/13',4,'1508',50]],
+  [[1,'СИТ','пз','4/28',2,'1508',31],[2,'ССТ','гз','3/8',2,'4406',42,'Баринов М.А.'],[3,'ИЯ','зач','3/56/1',2,'',7,'Андреева Д.Г., Рулёва',1]],
+  [[1,'ВМ','лр','18/183',2,'1508',3],[3,'ССТ','гз','2/12',2,'1508',22]],
+  [[1,'Ф','пз','22/109',2,'1508',9],[2,'ВыМ','пз','5/28',2,'1508',3],[3,'ВМ','лек','19/184',2,'1518',3]]
+]],
+['2026-12-21',[
+  [[1,'Ф','кр','22/110',2,'1508',9],[2,'СИТ','сем','4/29',2,'1508',31],[3,'ПИП','лек','6/14',2,'1518',50]],
+  [[1,'ВМ','лек','19/185',2,'1518',3],[2,'ВыМ','лр','5/29',4,'1508',3]],
+  [[1,'ВМ','пз','19/186',2,'1508',3],[2,'ВТ','лек','4/24',2,'1518',10],[3,'ПИП','пз','6/15',2,'1508',50]],
+  [[1,'ССТ','пз','2/13',4,'1508',22],[3,'Ф','лр','22/111',2,'1508',9]],
+  'Наряд','Наряд'
+]],
+['2026-12-28',['Наряд','Наряд','Наряд','Наряд','Наряд','Наряд']],
+['2027-01-04',['Наряд','Наряд','Наряд','Наряд','Наряд','Наряд']],
+['2027-01-11',[
+  'Наряд',
+  [[1,'ВМ','лек','19/187',2,'1518',3,'',1],[2,'ССТ','гз','3/9',2,'1508',42,'',1],[3,'СИТ','кур','4/30',2,'1508',31]],
+  [[1,'ВТ','пз','4/25',2,'1508',10,'',1],[2,'ПИП','сем','6/16',4,'1508',50,'',1]],
+  [[1,'ВыМ','эсо','5/29-1',4,'',3],[3,'Ф','лр','22/112',2,'1508',9,'',1]],
+  [[1,'ВМ','пз','19/188',2,'1508',3,'',1],[2,'Соц','эсо','8/18',4,'1508',50]],
+  [[1,'СИТ','эсо','4/31',6,'1508',31]]
+]],
+['2027-01-18',[
+  [[1,'ССТ','пз','3/10',4,'4406',42,'Баринов М.А.',1],[3,'ВМ','пз','19/189',2,'1508',3,'',1]],
+  'Сессия','Сессия','Сессия',
+  {l:[[1,'Ф','экз','22/113',6,'1508',9]],after:'Сессия'},
+  'Сессия'
+]],
+['2027-01-25',[
+  'Сессия','Сессия',
+  {l:[[1,'ВМ','экз','19/189-1',6,'1508',3,'Кошкин Н.Р.']],after:'Сессия'},
+  'Выходной','Выходной','Выходной'
+]]
+];
+
+function norm(d){
+  if(typeof d==='string') return {st:d,l:[],after:''};
+  if(Array.isArray(d)) return {st:'',l:d.map(L),after:''};
+  return {st:'',l:d.l.map(L),after:d.after||''};
+}
+const DAYS=[];
+RAW.forEach(([mon,days],wi)=>{
+  const [y,m,dd]=mon.split('-').map(Number);
+  days.forEach((d,di)=>{
+    const o=norm(d); o.date=new Date(y,m-1,dd+di); o.wi=wi; o.di=di; DAYS.push(o);
+  });
+});
+
+const $=s=>document.querySelector(s);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e;};
+const fmt=d=>d.getDate()+' '+MON[d.getMonth()];
+const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+const TODAY=sod(new Date());
+const plural=(n,f)=>{const a=n%10,b=n%100; return (a===1&&b!==11)?f[0]:(a>=2&&a<=4&&(b<10||b>=20))?f[1]:f[2];};
+const BAND={'Наряд':'duty','Сессия':'session','Выходной':'off'};
+
+function lessonLi(z){
+  const li=el('li','lesson'+(z.m?' m':''));
+  const n=z.h/2;
+  const pair=el('div','pair',n>1?z.p+'–'+(z.p+n-1):String(z.p));
+  pair.appendChild(el('small',null,'пара'));
+  const body=el('div','lbody');
+  const subj=el('div','subj');
+  const dot=el('i','dot'); dot.style.setProperty('--h',SUBJ[z.s].h);
+  subj.append(dot,document.createTextNode(SUBJ[z.s].n));
+  const meta=el('div','meta');
+  if(EXAM.has(z.t)) meta.appendChild(el('span','pill',z.t));
+  meta.appendChild(document.createTextNode((EXAM.has(z.t)?'':(TYPE[z.t]||z.t)+' · ')));
+  if(EXAM.has(z.t)) meta.appendChild(document.createTextNode((TYPE[z.t])+' · '));
+  meta.appendChild(el('span','num',z.n));
+  meta.appendChild(document.createTextNode(' · '+z.h+' ч'));
+  const parts=[]; if(z.r) parts.push('ауд. '+z.r); parts.push('каф. '+z.k); if(z.te) parts.push(z.te);
+  body.append(subj,meta,el('div','place',parts.join(' · ')));
+  li.append(pair,body);
+  return li;
+}
+
+function dayCard(x){
+  const card=el('article','day');
+  const t=sod(x.date);
+  if(t===TODAY) card.classList.add('today');
+  if(t<TODAY) card.classList.add('past');
+  const h=el('div','day-h');
+  h.append(el('span','wd',WD[x.di]),el('span','dt',fmt(x.date)));
+  if(t===TODAY) h.appendChild(el('span','tag','сегодня'));
+  card.appendChild(h);
+  if(x.st){
+    card.appendChild(el('div','band '+BAND[x.st],x.st));
+  }else if(x.l.length){
+    const ul=el('ul','lessons');
+    x.l.forEach(z=>ul.appendChild(lessonLi(z)));
+    card.appendChild(ul);
+    if(x.after) card.appendChild(el('div','band after '+BAND[x.after],x.after));
+  }else{
+    card.appendChild(el('div','none','Занятий нет'));
+  }
+  return card;
+}
+
+/* недели */
+let cur=0;
+function weekInfo(wi){
+  const days=DAYS.filter(x=>x.wi===wi);
+  const pairs=days.reduce((s,x)=>s+x.l.reduce((a,z)=>a+z.h/2,0),0);
+  const duty=days.filter(x=>x.st==='Наряд').length;
+  const sess=days.some(x=>x.st==='Сессия'||x.after==='Сессия');
+  const parts=[];
+  if(pairs) parts.push(pairs+' '+plural(pairs,['пара','пары','пар']));
+  if(duty===6) parts.push('наряд');
+  else{
+    if(duty) parts.push('наряд');
+    if(sess) parts.push('сессия');
+    if(!pairs&&!duty&&!sess&&days.every(x=>x.st==='Выходной')) parts.push('выходной');
+  }
+  return {start:days[0].date,end:days[5].date,cap:parts.join(' · ')};
+}
+function renderStrip(){
+  const strip=$('#strip'); strip.innerHTML='';
+  const wc=DAYS.find(x=>sod(x.date)>=TODAY);
+  const nowWi=wc?wc.wi:DAYS[DAYS.length-1].wi;
+  RAW.forEach((_,wi)=>{
+    const info=weekInfo(wi);
+    const b=el('button','wk'+(DAYS.some(x=>x.wi===wi&&sod(x.date)===TODAY)?' now':''));
+    b.type='button';
+    b.append(el('b',null,fmt(info.start)+' – '+fmt(info.end)),el('span',null,info.cap));
+    if(wi===cur) b.setAttribute('aria-current','true');
+    b.addEventListener('click',()=>{cur=wi;renderWeeks();});
+    strip.appendChild(b);
+  });
+  const b=strip.children[cur];
+  if(b) strip.scrollLeft=b.offsetLeft-(strip.clientWidth-b.offsetWidth)/2;
+}
+function renderNext(){
+  const box=$('#next'); box.innerHTML='';
+  const x=DAYS.find(d=>sod(d.date)>=TODAY&&d.l.length);
+  if(!x){box.hidden=true;return;}
+  const diff=Math.round((sod(x.date)-TODAY)/864e5);
+  const head=el('div','next-h');
+  head.append(el('b',null,diff===0?'Сегодня':diff===1?'Завтра':'Ближайшие занятия'),
+    el('span',null,WDL[x.di]+', '+x.date.getDate()+' '+MONG[x.date.getMonth()]));
+  const ul=el('ul','lessons');
+  x.l.forEach(z=>ul.appendChild(lessonLi(z)));
+  box.append(head,ul);
+  box.hidden=false;
+}
+function renderWeeks(){
+  renderStrip();
+  const grid=$('#days'); grid.innerHTML='';
+  DAYS.filter(x=>x.wi===cur).forEach(x=>grid.appendChild(dayCard(x)));
+}
+
+/* предметы */
+function renderSubjects(){
+  const box=$('#subjects'); box.innerHTML='';
+  const keys=Object.keys(SUBJ).sort((a,b)=>SUBJ[a].n.localeCompare(SUBJ[b].n,'ru'));
+  keys.forEach(k=>{
+    const rows=[];
+    DAYS.forEach(x=>x.l.forEach(z=>{if(z.s===k) rows.push([x,z]);}));
+    if(!rows.length) return;
+    const hours=rows.reduce((s,r)=>s+r[1].h,0);
+    const d=el('details','sb');
+    const sum=el('summary');
+    const dot=el('i','dot'); dot.style.setProperty('--h',SUBJ[k].h); dot.style.marginTop='0';
+    sum.append(dot,el('span','sn',SUBJ[k].n),el('span','sc',rows.length+' '+plural(rows.length,['занятие','занятия','занятий'])+' · '+hours+' ч'));
+    d.appendChild(sum);
+    const ul=el('ul');
+    rows.forEach(([x,z])=>{
+      const li=el('li',z.m?'m':'');
+      const dd=el('div','d',fmt(x.date)); dd.appendChild(el('small',null,WD[x.di]));
+      const n=z.h/2;
+      const i=el('div','i');
+      if(EXAM.has(z.t)) i.appendChild(el('span','pill',z.t));
+      i.appendChild(document.createTextNode((EXAM.has(z.t)?(TYPE[z.t]):(TYPE[z.t]||z.t))+' · '));
+      i.appendChild(el('span','meta num',z.n));
+      const pl=[(n>1?'пары '+z.p+'–'+(z.p+n-1):z.p+' пара'),z.h+' ч'];
+      if(z.r) pl.push('ауд. '+z.r);
+      pl.push('каф. '+z.k);
+      i.appendChild(el('span','place',pl.join(' · ')));
+      li.append(dd,i);
+      ul.appendChild(li);
+    });
+    d.appendChild(ul);
+    box.appendChild(d);
+  });
+}
+
+/* управление */
+function setView(v){
+  const w=v==='weeks';
+  $('#weeks-view').hidden=!w; $('#subj-view').hidden=w;
+  $('#v-weeks').setAttribute('aria-pressed',String(w));
+  $('#v-subj').setAttribute('aria-pressed',String(!w));
+}
+$('#v-weeks').addEventListener('click',()=>setView('weeks'));
+$('#v-subj').addEventListener('click',()=>setView('subj'));
+$('#marks-toggle').addEventListener('change',e=>document.body.classList.toggle('marks',e.target.checked));
+document.body.classList.add('marks');
+
+(function init(){
+  const wc=DAYS.find(x=>sod(x.date)>=TODAY);
+  cur=wc?wc.wi:DAYS[DAYS.length-1].wi;
+  renderNext(); renderWeeks(); renderSubjects();
+})();
+</script>
+
+</body>
+</html>
